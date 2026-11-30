@@ -76,16 +76,17 @@ export async function makeProgram(): Promise<Command> {
    * Checks if `pre` Entrypoint is Valid
    *
    * @param value Entrypoint
+   * @param command Run command
    * @returns Resolved Entrypoint Path
-   * @throws InvalidArgumentError
    */
-  function checkPreEntrypoint(value: string): string {
+  function checkPreEntrypoint(value: string, command: Command): string {
     const entrypoint: string = path.resolve(EnvMeta.actionPath, value)
 
     // Confirm the entrypoint exists
     if (!fs.existsSync(entrypoint))
-      throw new InvalidArgumentError(
-        `PRE entrypoint does not exist: ${entrypoint}`
+      command.error(
+        `error: option '--pre <pre>' argument '${value}' is invalid. PRE entrypoint does not exist: ${entrypoint}`,
+        { code: 'commander.invalidArgument' }
       )
 
     // Save the action entrypoint to environment metadata
@@ -98,15 +99,18 @@ export async function makeProgram(): Promise<Command> {
    * Checks if `post` Entrypoint is Valid
    *
    * @param value Entrypoint
+   * @param command Run command
    * @returns Resolved Entrypoint Path
-   * @throws InvalidArgumentError
    */
-  function checkPostEntrypoint(value: string): string {
+  function checkPostEntrypoint(value: string, command: Command): string {
     const entrypoint: string = path.resolve(EnvMeta.actionPath, value)
 
     // Confirm the entrypoint exists
     if (!fs.existsSync(entrypoint))
-      throw new InvalidArgumentError(`POST entrypoint does not exist: ${value}`)
+      command.error(
+        `error: option '--post <post>' argument '${value}' is invalid. POST entrypoint does not exist: ${value}`,
+        { code: 'commander.invalidArgument' }
+      )
 
     // Save the action entrypoint to environment metadata
     EnvMeta.postEntrypoint = entrypoint
@@ -153,16 +157,26 @@ export async function makeProgram(): Promise<Command> {
     .argument('<dotenv file>', 'Path to the local .env file', checkDotenvFile)
     .option(
       '--pre <pre>',
-      'Action pre entrypoint (relative to the action directory)',
-      checkPreEntrypoint,
-      undefined
+      'Action pre entrypoint (relative to the action directory)'
     )
     .option(
       '--post <post>',
-      'Action post entrypoint (relative to the action directory)',
-      checkPostEntrypoint,
-      undefined
+      'Action post entrypoint (relative to the action directory)'
     )
+    .hook('preAction', (_, command) => {
+      // Commander parses options before positional arguments. Resolve lifecycle
+      // entrypoints only after checkActionPath has initialized EnvMeta.
+      const options = command.opts<{ pre?: string; post?: string }>()
+
+      if (options.pre !== undefined)
+        command.setOptionValue('pre', checkPreEntrypoint(options.pre, command))
+
+      if (options.post !== undefined)
+        command.setOptionValue(
+          'post',
+          checkPostEntrypoint(options.post, command)
+        )
+    })
     .action(async (actionPath, entrypoint, dotenvFile, options) => {
       await action(actionPath, entrypoint, dotenvFile, options)
     })
