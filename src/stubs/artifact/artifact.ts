@@ -13,5 +13,6 @@ export default client
 
 export const ARTIFACT_STUBS = {
   DefaultArtifactClient,
-  client
+  client,
+  default: client
 }

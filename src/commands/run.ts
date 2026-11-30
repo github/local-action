@@ -16,6 +16,7 @@ import type { Action } from '../types.js'
 import { getOSEntrypoints } from '../utils/config.ts'
 import { printTitle } from '../utils/output.js'
 import { isESM } from '../utils/package.js'
+import { resolveToolkitPackage } from '../utils/toolkit.js'
 
 const require = createRequire(import.meta.url)
 let needsReplug: boolean = false
@@ -251,46 +252,13 @@ export async function action(
     (process.env.NODE_PACKAGE_MANAGER === 'yarn' &&
       fs.existsSync(path.join(actionPath, 'node_modules')))
   ) {
-    /**
-     * Get the path in the npm cache for each package.
-     * `npm ls <package> --json --long`
-     *
-     * Example Output
-     *
-     * {
-     *   "path": "<workspace>/typescript-action",
-     *   "_dependencies": {
-     *     "@actions/core": "^1.11.1",
-     *     "@actions/github": "^6.0.0"
-     *   },
-     *   "dependencies": {
-     *     "@actions/core": {
-     *       "path": "<workspace>/typescript-action/node_modules/@actions/core",
-     *     },
-     *     "@actions/github": {
-     *       "path": "<workspace>/typescript-action/node_modules/@actions/github",
-     *     }
-     *   }
-     * }
-     */
-
-    const npmList = JSON.parse(
-      execSync(
-        `npm ls ${Object.keys(stubs).join(' ')} --json --long`
-      ).toString()
-    ) as {
-      path: string
-      dependencies?: {
-        [key: string]: { path: string }
-      }
-    }
-
-    if (Object.keys(npmList.dependencies ?? {}).length === 0)
-      throw new Error('Something went wrong with npm list')
-
-    Object.keys(stubs).forEach(key => {
-      stubs[key as keyof typeof stubs].base = npmList.dependencies?.[key]?.path
-    })
+    // Resolve packages from the target entrypoint, not the debugger's cwd.
+    // This also finds hoisted dependencies and import-only ESM packages.
+    for (const key of Object.keys(stubs))
+      stubs[key as keyof typeof stubs].base = resolveToolkitPackage(
+        entrypoint,
+        key
+      )
   } else if (
     process.env.NODE_PACKAGE_MANAGER === 'pnpm' &&
     actionType === 'esm'
@@ -469,7 +437,7 @@ export async function action(
           stubs['@actions/artifact'].base,
           ...stubs['@actions/artifact'].lib
         ),
-        stubs['@actions/artifact'].stubs
+        { ...stubs['@actions/artifact'].stubs, __esModule: true }
       )
 
     if (stubs['@actions/cache'].base)
