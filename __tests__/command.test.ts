@@ -47,8 +47,6 @@ describe('Commmand', () => {
 
     it('Runs if all arguments are provided (action.yml)', async () => {
       const program = await makeProgram()
-      EnvMeta.actionPath = path.resolve('./__fixtures__/typescript/success')
-
       program.parse(
         [
           './__fixtures__/typescript/success',
@@ -64,15 +62,22 @@ describe('Commmand', () => {
         }
       )
 
-      expect(action).toHaveBeenCalled()
+      const actionPath = path.resolve('./__fixtures__/typescript/success')
+      expect(action).toHaveBeenCalledWith(
+        actionPath,
+        path.join(actionPath, 'src/main.ts'),
+        path.join(actionPath, '.env.fixture'),
+        {
+          pre: path.join(actionPath, 'pre/main.ts'),
+          post: path.join(actionPath, 'post/main.ts')
+        }
+      )
+      expect(EnvMeta.preEntrypoint).toBe(path.join(actionPath, 'pre/main.ts'))
+      expect(EnvMeta.postEntrypoint).toBe(path.join(actionPath, 'post/main.ts'))
     })
 
     it('Runs if all arguments are provided (action.yaml)', async () => {
       const program = await makeProgram()
-      EnvMeta.actionPath = path.resolve(
-        './__fixtures__/typescript/success-yaml'
-      )
-
       program.parse(
         [
           './__fixtures__/typescript/success-yaml',
@@ -88,7 +93,67 @@ describe('Commmand', () => {
         }
       )
 
-      expect(action).toHaveBeenCalled()
+      const actionPath = path.resolve('./__fixtures__/typescript/success-yaml')
+      expect(action).toHaveBeenCalledWith(
+        actionPath,
+        path.join(actionPath, 'src/main.ts'),
+        path.join(actionPath, '.env.fixture'),
+        {
+          pre: path.join(actionPath, 'pre/main.ts'),
+          post: path.join(actionPath, 'post/main.ts')
+        }
+      )
+      expect(EnvMeta.preEntrypoint).toBe(path.join(actionPath, 'pre/main.ts'))
+      expect(EnvMeta.postEntrypoint).toBe(path.join(actionPath, 'post/main.ts'))
+    })
+
+    it('Resolves parent-relative and absolute entrypoints', async () => {
+      const program = await makeProgram()
+      const actionPath = path.resolve('./__fixtures__/typescript/success')
+      const pre = path.join(actionPath, 'pre/main.ts')
+      const post = path.join(actionPath, 'post/main.ts')
+
+      await program.parseAsync(
+        [
+          'run',
+          '--pre',
+          '../success/pre/main.ts',
+          '--post',
+          post,
+          actionPath,
+          'src/main.ts',
+          path.join(actionPath, '.env.fixture')
+        ],
+        { from: 'user' }
+      )
+
+      expect(action).toHaveBeenCalledWith(
+        actionPath,
+        path.join(actionPath, 'src/main.ts'),
+        path.join(actionPath, '.env.fixture'),
+        { pre, post }
+      )
+      expect(EnvMeta.preEntrypoint).toBe(pre)
+      expect(EnvMeta.postEntrypoint).toBe(post)
+    })
+
+    it('Runs without lifecycle entrypoints', async () => {
+      const program = await makeProgram()
+      const actionPath = path.resolve('./__fixtures__/typescript/success')
+
+      await program.parseAsync(
+        [actionPath, 'src/main.ts', path.join(actionPath, '.env.fixture')],
+        { from: 'user' }
+      )
+
+      expect(action).toHaveBeenCalledWith(
+        actionPath,
+        path.join(actionPath, 'src/main.ts'),
+        path.join(actionPath, '.env.fixture'),
+        {}
+      )
+      expect(EnvMeta.preEntrypoint).toBeUndefined()
+      expect(EnvMeta.postEntrypoint).toBeUndefined()
     })
 
     it('Exits if no path argument is provided', async () => {
@@ -167,7 +232,7 @@ describe('Commmand', () => {
 
     it('Exits if the pre entrypoint does not exist', async () => {
       const program = await makeProgram()
-      EnvMeta.actionPath = path.resolve('./__fixtures__/typescript/success')
+      program.commands[0].exitOverride()
 
       expect(() => {
         program.parse(
@@ -183,11 +248,12 @@ describe('Commmand', () => {
           }
         )
       }).toThrow('PRE entrypoint does not exist')
+      expect(action).not.toHaveBeenCalled()
     })
 
     it('Exits if the post entrypoint does not exist', async () => {
       const program = await makeProgram()
-      EnvMeta.actionPath = path.resolve('./__fixtures__/typescript/success')
+      program.commands[0].exitOverride()
 
       expect(() => {
         program.parse(
@@ -205,6 +271,7 @@ describe('Commmand', () => {
           }
         )
       }).toThrow('POST entrypoint does not exist')
+      expect(action).not.toHaveBeenCalled()
     })
 
     it('Throws if the dotenv file does not exist', async () => {
