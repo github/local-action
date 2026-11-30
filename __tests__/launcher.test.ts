@@ -65,7 +65,10 @@ describe('Launcher package manager detection', () => {
 
       mkdirSync(commands)
       mkdirSync(project)
-      writeFileSync(path.join(project, 'package.json'), JSON.stringify(manifest))
+      writeFileSync(
+        path.join(project, 'package.json'),
+        JSON.stringify(manifest)
+      )
 
       // Stub package manager executables to test the real launcher without
       // installing packages or making network requests.
