@@ -70,9 +70,13 @@ function entrypoint() {
           'utf8'
         )
 
-        // If the package.json file has a packageManager field, set the command
-        // to use that package manager.
-        if (json.packageManager?.startsWith('pnpm')) {
+        // Prefer the packageManager field. pnpm can also be declared using
+        // devEngines.packageManager when the top-level field is absent.
+        if (
+          json.packageManager?.startsWith('pnpm') ||
+          (json.packageManager == null &&
+            json.devEngines?.packageManager?.name === 'pnpm')
+        ) {
           process.env.NODE_PACKAGE_MANAGER = 'pnpm'
           command = 'pnpm dlx ' + command
         } else if (json.packageManager?.startsWith('yarn')) {
