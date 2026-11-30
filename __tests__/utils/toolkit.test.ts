@@ -45,11 +45,14 @@ describe('Toolkit package resolution', () => {
 
   it('prefers the package nearest to the entrypoint', () => {
     install(root, '@actions/core')
-    const target = install(path.join(root, 'packages', 'action'), '@actions/core')
+    const target = install(
+      path.join(root, 'packages', 'action'),
+      '@actions/core'
+    )
     expect(resolveToolkitPackage(entrypoint, '@actions/core')).toBe(target)
   })
 
-  it('finds a hoisted artifact package even when not a direct dependency', () => {
+  it('finds a hoisted artifact package', () => {
     const target = install(root, '@actions/artifact')
     expect(resolveToolkitPackage(entrypoint, '@actions/artifact')).toBe(target)
   })
@@ -63,9 +66,9 @@ describe('Toolkit package resolution', () => {
   })
 
   it('returns undefined for an absent package', () => {
-    expect(resolveToolkitPackage(entrypoint, '@local-action-test/missing')).toBe(
-      undefined
-    )
+    expect(
+      resolveToolkitPackage(entrypoint, '@local-action-test/missing')
+    ).toBeUndefined()
   })
 })
 

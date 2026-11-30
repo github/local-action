@@ -17,12 +17,12 @@ actions can be run directly on your workstation.
 The following table tracks the versions of the GitHub Actions Toolkit that are
 currently implemented by this tool.
 
-| Package                                                                | Version |
-| ---------------------------------------------------------------------- | ------- |
-| [`@actions/artifact`](https://www.npmjs.com/package/@actions/artifact) | `5.0.2` |
-| [`@actions/cache`](https://www.npmjs.com/package/@actions/cache)       | `5.0.3` |
+| Package                                                                | Version                |
+| ---------------------------------------------------------------------- | ---------------------- |
+| [`@actions/artifact`](https://www.npmjs.com/package/@actions/artifact) | `5.0.2`                |
+| [`@actions/cache`](https://www.npmjs.com/package/@actions/cache)       | `5.0.3`                |
 | [`@actions/core`](https://www.npmjs.com/package/@actions/core)         | `2.0.2`, `3.0.1` (ESM) |
-| [`@actions/github`](https://www.npmjs.com/package/@actions/github)     | `7.0.0` |
+| [`@actions/github`](https://www.npmjs.com/package/@actions/github)     | `7.0.0`                |
 
 ## Changelog
 
