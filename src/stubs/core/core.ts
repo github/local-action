@@ -1,6 +1,6 @@
 /**
- * Last Reviewed Commit: 6876e2a664ec02908178087905b9155e9892a437
- * Last Reviewed Date: 2026-01-16
+ * Last Reviewed Commit: https://github.com/actions/toolkit/blob/0607d7a54bc6b6da17f93071c3f3401143d16c05/packages/core/src/core.ts
+ * Last Reviewed Date: 2026-11-30
  *
  * @remarks
  *
@@ -15,7 +15,15 @@ import { toPlatformPath, toPosixPath, toWin32Path } from './path-utils.js'
 import * as platform from './platform.js'
 import { Summary } from './summary.js'
 
+const summary = new Summary()
+
+export enum ExitCode {
+  Success = 0,
+  Failure = 1
+}
+
 export const CORE_STUBS = {
+  ExitCode,
   addPath,
   debug,
   endGroup,
@@ -37,7 +45,8 @@ export const CORE_STUBS = {
   setOutput,
   setSecret,
   startGroup,
-  summary: new Summary(),
+  markdownSummary: summary,
+  summary,
   toPlatformPath,
   toPosixPath,
   toWin32Path,
