@@ -12,7 +12,8 @@ actions can be run directly on your workstation.
 
 > [!NOTE]
 >
-> This tool currently only supports JavaScript and TypeScript actions!
+> The built-in debugger supports JavaScript and TypeScript actions. An
+> experimental composite-action adapter can delegate execution to `act`.
 
 The following table tracks the versions of the GitHub Actions Toolkit that are
 currently implemented by this tool.
@@ -175,6 +176,29 @@ For additional information about transpiled action code, see
    ```
 
 ## Commands
+
+### Experimental composite actions
+
+The `composite` command delegates a local composite action to
+[`act`](https://github.com/nektos/act), rather than emulating the GitHub Actions
+runner in Node.js. Install Git, act, and a compatible container runtime before
+using this command.
+
+```bash
+local-action composite ./path/to/composite-action .env
+```
+
+The action must be inside a Git workspace. The adapter creates a temporary
+workflow, forwards the dotenv file to act, maps explicitly supplied `INPUT_*`
+variables to action inputs, and removes the temporary files afterward. Unset
+inputs use the defaults defined in the action metadata. The act process exit
+status is propagated to the caller.
+
+This experimental adapter does not provide the JavaScript debugger's in-process
+Toolkit stubs or VS Code breakpoints. Shells, nested actions, runner images and
+expression evaluation are handled by act. Only run trusted actions. Real runner
+compatibility is subject to act's own limitations.
+
 
 ### `local-action`
 

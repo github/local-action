@@ -118,4 +118,13 @@ function entrypoint() {
   }
 }
 
-entrypoint()
+if (process.argv[2] === 'composite') {
+  const { runComposite } = await import('./composite.js')
+
+  try {
+    process.exitCode = runComposite(process.argv.slice(3))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  }
+} else entrypoint()
